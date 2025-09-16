@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Nationalized Bank System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f7fa;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #34495e;
+      margin-top: 25px;
+    }
+    input, select, button {
+      margin: 5px 0;
+      padding: 8px;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      background: #2980b9;
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #1c5980;
+    }
+    .output {
+      background: #ecf0f1;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 6px;
+      min-height: 40px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏦 Nationalized Bank System</h1>
+  <div class="container">
+    <h2>Create Account</h2>
+    <input id="accNum" placeholder="Account Number">
+    <input id="accName" placeholder="Customer Name">
+    <select id="accType">
+      <option value="savings">Savings</option>
+      <option value="current">Current</option>
+    </select>
+    <button onclick="createAccount()">Create Account</button>
+
+    <h2>Deposit</h2>
+    <input id="depAcc" placeholder="Account Number">
+    <input id="depAmt" type="number" placeholder="Amount">
+    <button onclick="deposit()">Deposit</button>
+
+    <h2>Withdraw</h2>
+    <input id="withAcc" placeholder="Account Number">
+    <input id="withAmt" type="number" placeholder="Amount">
+    <button onclick="withdraw()">Withdraw</button>
+
+    <h2>Transfer</h2>
+    <input id="fromAcc" placeholder="From Account">
+    <input id="toAcc" placeholder="To Account">
+    <input id="transAmt" type="number" placeholder="Amount">
+    <button onclick="transfer()">Transfer</button>
+
+    <h2>Apply Interest (Savings Only)</h2>
+    <input id="intAcc" placeholder="Account Number">
+    <button onclick="applyInterest()">Apply Interest</button>
+
+    <h2>Output</h2>
+    <div class="output" id="output"></div>
+  </div>
+
+  <script>
+    // Account storage
+    const accounts = {};
+
+    class Account {
+      constructor(number, name, balance=0) {
+        this.number = number;
+        this.name = name;
+        this.balance = balance;
+      }
+      deposit(amount) {
+        if(amount > 0) {
+          this.balance += amount;
+          return true;
+        }
+        return false;
+      }
+      withdraw(amount) {
+        if(amount > 0 && amount <= this.balance) {
+          this.balance -= amount;
+          return true;
+        }
+        return false;
+      }
+      transfer(target, amount) {
+        if(this.withdraw(amount)) {
+          target.deposit(amount);
+          return true;
+        }
+        return false;
+      }
+    }
+
+    class SavingsAccount extends Account {
+      constructor(number, name, balance=0, rate=0.03) {
+        super(number, name, balance);
+        this.rate = rate;
+      }
+      applyInterest() {
+        const interest = this.balance * this.rate;
+        this.balance += interest;
+        return interest;
+      }
+    }
+
+    class CurrentAccount extends Account {}
+
+    function createAccount() {
+      const num = document.getElementById("accNum").value;
+      const name = document.getElementById("accName").value;
+      const type = document.getElementById("accType").value;
+
+      if(num && name) {
+        if(type === "savings") {
+          accounts[num] = new SavingsAccount(num, name, 0);
+        } else {
+          accounts[num] = new CurrentAccount(num, name, 0);
+        }
+        show(`✅ Account ${num} (${type}) created for ${name}`);
+      } else {
+        show("⚠️ Enter valid account details!");
+      }
+    }
+
+    function deposit() {
+      const num = document.getElementById("depAcc").value;
+      const amt = parseFloat(document.getElementById("depAmt").value);
+      if(accounts[num] && accounts[num].deposit(amt)) {
+        show(`💰 Deposited ${amt} to ${num}. Balance: ${accounts[num].balance}`);
+      } else {
+        show("⚠️ Deposit failed!");
+      }
+    }
+
+    function withdraw() {
+      const num = document.getElementById("withAcc").value;
+      const amt = parseFloat(document.getElementById("withAmt").value);
+      if(accounts[num] && accounts[num].withdraw(amt)) {
+        show(`💸 Withdrawn ${amt} from ${num}. Balance: ${accounts[num].balance}`);
+      } else {
+        show("⚠️ Withdrawal failed (Insufficient funds?)");
+      }
+    }
+
+    function transfer() {
+      const from = document.getElementById("fromAcc").value;
+      const to = document.getElementById("toAcc").value;
+      const amt = parseFloat(document.getElementById("transAmt").value);
+      if(accounts[from] && accounts[to] && accounts[from].transfer(accounts[to], amt)) {
+        show(`🔄 Transferred ${amt} from ${from} to ${to}`);
+      } else {
+        show("⚠️ Transfer failed!");
+      }
+    }
+
+    function applyInterest() {
+      const num = document.getElementById("intAcc").value;
+      const acc = accounts[num];
+      if(acc && acc instanceof SavingsAccount) {
+        const interest = acc.applyInterest();
+        show(`📈 Interest ${interest.toFixed(2)} applied. Balance: ${acc.balance.toFixed(2)}`);
+      } else {
+        show("⚠️ Interest only applies to Savings Accounts!");
+      }
+    }
+
+    function show(msg) {
+      document.getElementById("output").innerText = msg;
+    }
+  </script>
+</body>
+</html>
